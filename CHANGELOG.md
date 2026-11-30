@@ -1,5 +1,12 @@
 # Changelog
 
+1.2.2
+-----
+
+**FX drive**
+
+* Fixed the picker's preview of Party on an LED strip interleaving its colours where the board plays them as three lengths
+
 1.2.1
 -----
 

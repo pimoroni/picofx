@@ -294,7 +294,9 @@ export var LOOKS = [
       var colours = [tone(PARTY_FIRST, mood), tone(PARTY_SECOND, mood),
                      tone(PARTY_THIRD, mood)];
       var groups;
-      if (target.kind === "outputs") {
+      // Check if the lights are outputs, dealt into sets in turn, or a strip's stretch, cut in
+      // thirds. The preview marks a strip's lamps as outputs with strip=
+      if (target.kind === "outputs" && !target.strip) {
         groups = roundRobin(target.playing, Math.min(3, target.playing.length))
                  .map(function (group) {
                    return nameSet(target, group);
