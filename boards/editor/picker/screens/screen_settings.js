@@ -15,12 +15,11 @@ import {
   styleWord
 } from "./screen_art.js";
 import {
-  ANCHOR_NAMES, BG_NAMES, firstAsLastAllowed, groundHex, groundParts, groundSaid, holdAllowed,
-  placementSaid, playbackSaid, secondHoldAllowed
+  ANCHOR_NAMES, BG_NAMES, groundHex, groundParts, groundSaid, placementSaid, playbackSaid
 } from "./screen_text.js";
 import {
-  ASSET_ORDER, SCREENS, assetSteps, freshLook, kindOf, mediaNamed, pictureSaid, screenButton,
-  screenParts, screenUnder, screensPaired
+  ASSET_ORDER, SCREENS, assetSteps, firstAsLastAllowed, freshLook, holdAllowed, kindOf, mediaNamed,
+  pictureSaid, screenButton, screenParts, screenUnder, screensPaired, secondHoldAllowed
 } from "./screens.js";
 
 // ---- a screen's settings ------------------------------------------------------------------------

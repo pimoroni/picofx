@@ -5,8 +5,9 @@ import {LED_PANELS} from "../led_sections.js";
 import {capture, state} from "../scenes.js";
 import {
   BOARD_INK, CHIN_INK, DRAWN, EMPTY_INK, FRAME_INK, FRAME_WIDE, GROUND_INK, HOLE_EDGE, HOLE_INK,
-  MODULE, NAME_INK, PANEL_INK, PANEL_PX, PER_MM, PRINTED, SCREENS, drawingArts, freshLook, kindOf,
-  mediaNamed, screenParts, screenUnder, shownBefore
+  MODULE, NAME_INK, PANEL_INK, PANEL_PX, PER_MM, PRINTED, SCREENS, drawingArts, firstAsLastAllowed,
+  freshLook, holdAllowed, kindOf, mediaNamed, screenParts, screenUnder, secondHoldAllowed,
+  shownBefore
 } from "./screens.js";
 import {FEATURE_TABS, TAB_NAMES, TAB_PANELS, keptOpen, tabSwatches} from "../tabs.js";
 
@@ -506,8 +507,11 @@ function composeOnto(g, screen, look, art, image, wide, high) {
 // ---- a gif keeps playing on its screen ----------------------------------------------------------
 // A canvas given a gif always draws its first frame, so a composed picture of one is a still. Where
 // the browser can decode a gif itself with ImageDecoder, the preview is a canvas stepping through
-// the gif's frames at their own timings, each composed as the board draws it. Any other browser
-// keeps showing the still
+// the gif's frames as the board's player does, each composed as the board draws it. Any other
+// browser keeps showing the still
+
+// How long a gif that plays once rests on its last step before the preview plays it again, in ms
+var REPLAY_AFTER_MS = 2000;
 
 // Each gif's decoder and its frame count, by URL, shared by every preview showing it
 var gifDecoders = {};
@@ -532,7 +536,8 @@ function liveGif(drawing, still, screen, look, art) {
     return one.getAttribute("src") === still.url;
   })[0];
   if (!shown) return;
-  var playing = {screen: Object.assign({}, screen), look: look, art: art, at: 0, canvas: null};
+  var playing = {screen: Object.assign({}, screen), look: look, art: art, steps: null, at: 0,
+                 canvas: null};
 
   gifDecoder(art).then(function (gif) {
     if (!shown.isConnected || gif.frames < 2) return;
@@ -540,22 +545,56 @@ function liveGif(drawing, still, screen, look, art) {
     canvas.style.cssText = shown.style.cssText;
     shown.replaceWith(canvas);
     playing.canvas = canvas;
+    playing.steps = gifSteps(gif.frames, playing.screen, look);
     nextGifFrame(playing, gif);
   }).catch(function () {});
 }
 
-// Compose one frame onto the preview, then the next after that frame's own time, until the
+// The steps a gif plays, each a frame and the ms the board's player holds there beyond the frame's
+// own time. The first frame played again at the end is one more step, and a ping pong that loops
+// turns back short of the first frame, which starts the next lap. One hold waits at each end, and
+// a second hold is the wait back at the first frame
+function gifSteps(frames, screen, look) {
+  var count = look.whole && firstAsLastAllowed(screen, look) ? frames + 1 : frames;
+  var far = holdAllowed(screen, look) ? (Number(screen.hold) || 0) * 1000 : 0;
+  var back = look.holdBack && secondHoldAllowed(screen, look) ? (Number(look.holdBack) || 0) * 1000
+                                                               : far;
+  var steps = [];
+  for (var at = 0; at < count; at++) steps.push({frame: at % frames, hold: 0});
+  steps[count - 1].hold = far;
+  if (screen.pingpong) {
+    for (var down = count - 2; down >= (look.loop ? 1 : 0); down--) {
+      steps.push({frame: down % frames, hold: 0});
+    }
+    if (look.loop) steps[0].hold = back;
+  }
+  return steps;
+}
+
+// A frame's time in ms at the pace chosen, rounded as the board rounds it, or the gif's own time
+// for the frame where its timings are kept
+function gifFrameMs(look, frame) {
+  var every = Number(look.every);
+  if (look.pace === "fps" && every > 0) return Math.round(1000 / every);
+  if (look.pace === "interval" && every > 0) return Math.round(1000 * every);
+  // A frame's own time is in microseconds, and a gif saying none plays at ten a second
+  return frame.duration ? frame.duration / 1000 : 100;
+}
+
+// Compose one step's frame onto the preview, then the next after that step's time, until the
 // preview leaves the page
 function nextGifFrame(playing, gif) {
   if (!playing.canvas.isConnected) return;
-  gif.decoder.decode({frameIndex: playing.at}).then(function (decoded) {
+  var step = playing.steps[playing.at];
+  gif.decoder.decode({frameIndex: step.frame}).then(function (decoded) {
     var frame = decoded.image;
     composeOnto(playing.canvas.getContext("2d"), playing.screen, playing.look, playing.art, frame,
                 playing.canvas.width, playing.canvas.height);
-    // A frame's time is in microseconds, and a gif saying none plays at ten a second
-    var wait = frame.duration ? frame.duration / 1000 : 100;
+    var wait = gifFrameMs(playing.look, frame) + step.hold;
     frame.close();
-    playing.at = (playing.at + 1) % gif.frames;
+    playing.at = (playing.at + 1) % playing.steps.length;
+    // Check if a gif that plays once has shown its last step, which the board stays on
+    if (playing.at === 0 && !playing.look.loop) wait += REPLAY_AFTER_MS;
     setTimeout(function () { nextGifFrame(playing, gif); }, Math.max(20, wait));
   }).catch(function () {});
 }

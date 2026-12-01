@@ -342,6 +342,13 @@ export var PAIR_SHARED = ["pingpong", "hold", "fps"];
 export var PAIR_SHARED_LOOK = ["pace", "every", "loop", "whole", "holdBack", "canvas", "canvasW",
                         "canvasH", "style"];
 
+// What playback allows, as the players do. A hold needs an end to wait at, which a loop or ping
+// pong gives. Two holds need both, one for each end. First as last needs an end to play the first
+// frame at, which a forward loop does not have
+export function holdAllowed(playing, look) { return look.loop || playing.pingpong; }
+export function secondHoldAllowed(playing, look) { return look.loop && playing.pingpong; }
+export function firstAsLastAllowed(playing, look) { return playing.pingpong || !look.loop; }
+
 // What the board shows on a screen the scene being edited shows nothing on, where the caller has
 // checked that. The result holds always=, Always on's picture, which plays on there even where
 // the scene takes the other screen of Always on's pair. Otherwise it holds off=, the other scenes
