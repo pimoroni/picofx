@@ -6,7 +6,8 @@ import {entryParts, unquoted} from "../reading.js";
 import {state} from "../scenes.js";
 import {canvasPixels, pairLarger, pairSized, panelPixels, pictureOffset} from "./screen_art.js";
 import {
-  SCREENS, SCREEN_NAMES, freshLook, kindOf, screenLetter, screenParts, screenShown
+  SCREENS, SCREEN_NAMES, firstAsLastAllowed, freshLook, holdAllowed, kindOf, screenLetter,
+  screenParts, screenShown, secondHoldAllowed
 } from "./screens.js";
 
 // ---- what the file says about the screens -------------------------------------------------------
@@ -187,13 +188,6 @@ export function placingTokens(turn, look, light, where) {
     tokens.push("tile=" + (look.tile === tileDown ? look.tile : look.tile + "|" + tileDown));
   return tokens;
 }
-
-// What playback allows, as the players do. A hold needs an end to wait at, which a loop or ping
-// pong gives. Two holds need both, one for each end. First as last needs an end to play the first
-// frame at, which a forward loop does not have
-export function holdAllowed(playing, look) { return look.loop || playing.pingpong; }
-export function secondHoldAllowed(playing, look) { return look.loop && playing.pingpong; }
-export function firstAsLastAllowed(playing, look) { return playing.pingpong || !look.loop; }
 
 // The settings after the file, for how a moving picture is paced, looped and held, or a drawing's
 // pace, canvas and style. Whatever playback would refuse is left out
