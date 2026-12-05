@@ -24,7 +24,9 @@ function previewInScene(screen, letter) {
   if (!under || !under.always) return panelPreview(screen);
   var always = state.always.body.screens[letter];
   var drawing = panelPreview(Object.assign({}, screen, {shows: always.shows, turn: always.turn || 0,
-                                                        look: always.look || screen.look}));
+                                                        look: always.look || screen.look,
+                                                        pingpong: always.pingpong,
+                                                        hold: always.hold}));
   drawing.classList.add("under");
   drawing.title = "Always on's picture, which shows here in this scene";
   return drawing;

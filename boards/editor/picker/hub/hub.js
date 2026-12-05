@@ -58,10 +58,11 @@ export function placeThere(place) { return state.hub.on && !!state.hub.sizes[pla
 export function placesThere() { return HUB_PLACES.filter(placeThere); }
 
 // A position shown as a screen of its panel's size, which is what the module drawing asks for,
-// with its look and the hub's shared light
+// with its look, how it plays and the hub's shared light
 export function asScreen(place) {
   var held = state.places[place];
   return {size: state.hub.sizes[place], turn: held.turn, shows: held.shows, off: held.off,
+          pingpong: held.pingpong, hold: held.hold,
           look: Object.assign({}, held.look, {backlight: state.hubLight})};
 }
 
@@ -86,6 +87,7 @@ export function placeUnder(place) {
 // A position shown as a screen in Always on's settings and light, for one the scene leaves to it
 export function asAlwaysScreen(place, held) {
   return {size: state.hub.sizes[place], turn: held.turn || 0, shows: held.shows,
+          pingpong: held.pingpong, hold: held.hold,
           look: Object.assign({}, held.look, {backlight: state.always.body.hubLight})};
 }
 
