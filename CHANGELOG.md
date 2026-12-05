@@ -9,6 +9,7 @@
 * The Mighty FX picker starts both LED strips at 40 LEDs to match the starter kit's strip on either connector
 * Fixed the picker's preview of an animated GIF ignoring its pace and Playback settings
 * Fixed the Screens tab's small pictures showing a mirrored screen the wrong way round
+* Fixed one of the Screens tab's small pictures of an animated GIF scaling coarsely beside the other
 
 1.2.1
 -----

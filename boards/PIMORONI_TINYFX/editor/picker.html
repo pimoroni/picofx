@@ -2508,13 +2508,15 @@ html {
 }
 
 .ledtab[data-panel=screensPanel] .screenswatch {
-  height: 2.15rem;
+  height: 34px;
   width: auto;
   gap: var(--space-3);
 }
 
+/* A whole number of pixels, so both cells sit at the same fraction of a pixel. Otherwise Chrome
+   can scale an animated GIF smoothly in one cell and coarsely in the other */
 .ledtab[data-panel=screensPanel] .screencell {
-  flex: 0 0 2.15rem;
+  flex: 0 0 34px;
   border-radius: var(--radius-xs);
   box-shadow: none;
 }
