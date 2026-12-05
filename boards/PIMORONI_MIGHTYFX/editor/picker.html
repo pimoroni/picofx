@@ -435,6 +435,8 @@ button.round {
    stretch is off */
 :root {
   --through: repeating-linear-gradient(45deg, rgba(240, 238, 234, .75), rgba(240, 238, 234, .75) 6px, transparent 6px, transparent 12px);
+  /* The same stripes for something flipped left to right, which turns them back to 45 degrees */
+  --through-mirrored: repeating-linear-gradient(-45deg, rgba(240, 238, 234, .75), rgba(240, 238, 234, .75) 6px, transparent 6px, transparent 12px);
 }
 
 .sec .lit.through {
@@ -2521,6 +2523,11 @@ html {
   border-radius: var(--radius-xs);
   background: var(--unlit) center/cover no-repeat;
   box-shadow: inset 0 0 0 1.5px var(--cell);
+}
+
+/* A mirrored screen's picture, flipped left to right as the board shows it */
+.screencell.mirrored {
+  transform: scaleX(-1);
 }
 
 /* The Screens tab has room across, so its screens sit beside its name at the tab's full
@@ -18000,6 +18007,9 @@ function mediaArt(name, style) {
   setTimeout(readNextPicture, 0);
   return styled ? mediaArt(name) : null;
 }
+function throughFor(mirrored) {
+  return mirrored ? "var(--through-mirrored)" : "var(--through)";
+}
 tabSwatches.screensPanel = function(swatch) {
   swatch.className = "accswatch screenswatch";
   replace(swatch, SCREENS.map(function(letter) {
@@ -18008,9 +18018,11 @@ tabSwatches.screensPanel = function(swatch) {
     var shown = screen.shows || under && under.always || null;
     var art = screen.there && shown && shown !== "keep" ? mediaArt(shown, screen.look && screen.look.style) : null;
     var marked = !screen.there ? "absent" : screen.off ? "off" : art ? "" : shown ? "blank" : under && under.off ? "dark" : "nothing";
+    var look = under && under.always ? state.always.body.screens[letter].look || screen.look : screen.look;
+    var mirrored = !!(art && look && look.mirror);
     return h("span", {
-      className: "screencell " + letter.toLowerCase() + (marked ? " " + marked : ""),
-      style: { "background-image": art ? (under && under.always ? "var(--through), " : "") + "url(" + art.url + ")" : null }
+      className: "screencell " + letter.toLowerCase() + (marked ? " " + marked : "") + (mirrored ? " mirrored" : ""),
+      style: { "background-image": art ? (under && under.always ? throughFor(mirrored) + ", " : "") + "url(" + art.url + ")" : null }
     });
   }));
   swatch.title = SCREENS.map(function(letter) {
@@ -19871,9 +19883,11 @@ tabSwatches.screensPanel = function(swatch) {
     var shown = held.shows || (under && under.always ? under.always.shows : null);
     var art = placeThere(place) && shown ? mediaArt(shown) : null;
     var marked = !placeThere(place) ? "absent" : held.off ? "off" : art ? "" : shown ? "blank" : under && under.off ? "dark" : "nothing";
+    var look = !held.shows && under && under.always ? under.always.look || held.look : held.look;
+    var mirrored = !!(art && look && look.mirror);
     return h("span", {
-      className: "screencell " + hubInk() + (marked ? " " + marked : ""),
-      style: { "background-image": art ? (under && under.always ? "var(--through), " : "") + "url(" + art.url + ")" : null }
+      className: "screencell " + hubInk() + (marked ? " " + marked : "") + (mirrored ? " mirrored" : ""),
+      style: { "background-image": art ? (under && under.always ? throughFor(mirrored) + ", " : "") + "url(" + art.url + ")" : null }
     });
   }));
   swatch.title = HUB_PLACES.map(function(place) {
