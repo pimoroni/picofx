@@ -17679,6 +17679,15 @@ var PAIR_SHARED_LOOK = [
   "canvasH",
   "style"
 ];
+function holdAllowed(playing, look) {
+  return look.loop || playing.pingpong;
+}
+function secondHoldAllowed(playing, look) {
+  return look.loop && playing.pingpong;
+}
+function firstAsLastAllowed(playing, look) {
+  return playing.pingpong || !look.loop;
+}
 function screenUnder(letter) {
   if (state.at < 0 || state.hub.on || state.screens[letter].off) return null;
   var always = state.always.body;
@@ -18219,6 +18228,7 @@ function composeOnto(g, screen, look, art, image, wide, high) {
     g.fillRect(0, 0, wide, high);
   }
 }
+var REPLAY_AFTER_MS = 2e3;
 var gifDecoders = {};
 function gifDecoder(art) {
   if (!gifDecoders[art.url]) {
@@ -18239,20 +18249,50 @@ function liveGif(drawing, still, screen, look, art) {
     return one.getAttribute("src") === still.url;
   })[0];
   if (!shown) return;
-  var playing = { screen: Object.assign({}, screen), look, art, at: 0, canvas: null };
+  var playing = {
+    screen: Object.assign({}, screen),
+    look,
+    art,
+    steps: null,
+    at: 0,
+    canvas: null
+  };
   gifDecoder(art).then(function(gif) {
     if (!shown.isConnected || gif.frames < 2) return;
     var canvas = h("canvas", { width: still.w, height: still.h, className: shown.className });
     canvas.style.cssText = shown.style.cssText;
     shown.replaceWith(canvas);
     playing.canvas = canvas;
+    playing.steps = gifSteps(gif.frames, playing.screen, look);
     nextGifFrame(playing, gif);
   }).catch(function() {
   });
 }
+function gifSteps(frames, screen, look) {
+  var count = look.whole && firstAsLastAllowed(screen, look) ? frames + 1 : frames;
+  var far = holdAllowed(screen, look) ? (Number(screen.hold) || 0) * 1e3 : 0;
+  var back = look.holdBack && secondHoldAllowed(screen, look) ? (Number(look.holdBack) || 0) * 1e3 : far;
+  var steps = [];
+  for (var at = 0; at < count; at++) steps.push({ frame: at % frames, hold: 0 });
+  steps[count - 1].hold = far;
+  if (screen.pingpong) {
+    for (var down = count - 2; down >= (look.loop ? 1 : 0); down--) {
+      steps.push({ frame: down % frames, hold: 0 });
+    }
+    if (look.loop) steps[0].hold = back;
+  }
+  return steps;
+}
+function gifFrameMs(look, frame) {
+  var every = Number(look.every);
+  if (look.pace === "fps" && every > 0) return Math.round(1e3 / every);
+  if (look.pace === "interval" && every > 0) return Math.round(1e3 * every);
+  return frame.duration ? frame.duration / 1e3 : 100;
+}
 function nextGifFrame(playing, gif) {
   if (!playing.canvas.isConnected) return;
-  gif.decoder.decode({ frameIndex: playing.at }).then(function(decoded) {
+  var step2 = playing.steps[playing.at];
+  gif.decoder.decode({ frameIndex: step2.frame }).then(function(decoded) {
     var frame = decoded.image;
     composeOnto(
       playing.canvas.getContext("2d"),
@@ -18263,9 +18303,10 @@ function nextGifFrame(playing, gif) {
       playing.canvas.width,
       playing.canvas.height
     );
-    var wait = frame.duration ? frame.duration / 1e3 : 100;
+    var wait = gifFrameMs(playing.look, frame) + step2.hold;
     frame.close();
-    playing.at = (playing.at + 1) % gif.frames;
+    playing.at = (playing.at + 1) % playing.steps.length;
+    if (playing.at === 0 && !playing.look.loop) wait += REPLAY_AFTER_MS;
     setTimeout(function() {
       nextGifFrame(playing, gif);
     }, Math.max(20, wait));
@@ -18484,15 +18525,6 @@ function placingTokens(turn, look, light, where) {
   if (look.tile !== "off" || tileDown !== "off")
     tokens.push("tile=" + (look.tile === tileDown ? look.tile : look.tile + "|" + tileDown));
   return tokens;
-}
-function holdAllowed(playing, look) {
-  return look.loop || playing.pingpong;
-}
-function secondHoldAllowed(playing, look) {
-  return look.loop && playing.pingpong;
-}
-function firstAsLastAllowed(playing, look) {
-  return playing.pingpong || !look.loop;
 }
 function playingTokens(playing, look, kind, size) {
   if (kind === "image") return [];
@@ -19608,6 +19640,8 @@ function asScreen(place) {
     turn: held.turn,
     shows: held.shows,
     off: held.off,
+    pingpong: held.pingpong,
+    hold: held.hold,
     look: Object.assign({}, held.look, { backlight: state.hubLight })
   };
 }
@@ -19628,6 +19662,8 @@ function asAlwaysScreen(place, held) {
     size: state.hub.sizes[place],
     turn: held.turn || 0,
     shows: held.shows,
+    pingpong: held.pingpong,
+    hold: held.hold,
     look: Object.assign({}, held.look, { backlight: state.always.body.hubLight })
   };
 }
@@ -20651,7 +20687,9 @@ function previewInScene(screen, letter) {
   var drawing = panelPreview(Object.assign({}, screen, {
     shows: always.shows,
     turn: always.turn || 0,
-    look: always.look || screen.look
+    look: always.look || screen.look,
+    pingpong: always.pingpong,
+    hold: always.hold
   }));
   drawing.classList.add("under");
   drawing.title = "Always on's picture, which shows here in this scene";
