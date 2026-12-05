@@ -38,6 +38,25 @@ export function offEntry(selector, backlight) {
 
 // ---- reading the file back ----------------------------------------------------------------------
 
+// Each setting a screen line can give at the value the screen has without it, in every form the
+// board reads as that value. The page never writes these, so a line giving one reads without it
+var SCREEN_DEFAULTS = {rotation: ["0"], backlight: ["100%", "1", "1.0"], mirror: ["false"],
+                       offset: ["*|*"], bg: ["black", "000000"], pixel_double: ["false"],
+                       tile: ["off", "off|off"], loop: ["true"], ping_pong: ["false"],
+                       first_as_last: ["false"]};
+
+// A screen or hub line without the settings it gives at their defaults. A pair's setting is left
+// out only where each screen's value is the default
+export function withoutDefaults(text) {
+  return text.replace(/ ([a-z_]+)=([^\s:]+)(?=[ :]|$)/g, function (token, key, value) {
+    if (!Object.prototype.hasOwnProperty.call(SCREEN_DEFAULTS, key)) return token;
+    var plain = value.split(",").every(function (one) {
+      return SCREEN_DEFAULTS[key].indexOf(one) >= 0;
+    });
+    return plain ? "" : token;
+  });
+}
+
 // A screen's line as the settings of the screen it names, or null where one is not understood
 export function screenPlaying(parts, body, letter) {
   var playing = Object.assign({}, body.screens[letter]);
@@ -125,7 +144,8 @@ function readScreens(bodies) {
 
   bodies.forEach(function (body) {
     body.kept = body.kept.filter(function (one) {
-      var parts = entryParts(one.text);
+      var text = withoutDefaults(one.text);
+      var parts = entryParts(text);
       var letter = parts && screenLetter(parts.selector);
       if (!letter || !sizes[letter] || body.screens[letter].shows || body.screens[letter].off)
         return true;
@@ -138,14 +158,14 @@ function readScreens(bodies) {
       fitted.size = sizes[letter].size;
       var trial = {screens: Object.assign({}, body.screens)};
       trial.screens[letter] = playing;
-      if (screenEntry(letter, trial) !== one.text) {
+      if (screenEntry(letter, trial) !== text) {
         fitted.there = was.there;
         fitted.size = was.size;
         return true;
       }
       body.screens[letter] = playing;
       readOn[letter] = true;
-      if (one.comments.length) body.notes[one.text] = one.comments;
+      if (one.comments.length) body.notes[text] = one.comments;
       return false;
     });
   });
@@ -375,7 +395,8 @@ export function readPairedScreens(bodies) {
 
   bodies.forEach(function (body) {
     body.kept = body.kept.filter(function (one) {
-      var parts = entryParts(one.text);
+      var text = withoutDefaults(one.text);
+      var parts = entryParts(text);
       if (!parts || parts.selector !== selector) return true;
       if (body.screens[SCREENS[0]].shows || body.screens[SCREENS[1]].shows) return true;
 
@@ -412,7 +433,7 @@ export function readPairedScreens(bodies) {
       }
       var trial = {screens: {}, screensPaired: true};
       SCREENS.forEach(function (letter, at) { trial.screens[letter] = playings[at]; });
-      if (!pairWritten(trial) || pairEntry(trial) !== one.text) {
+      if (!pairWritten(trial) || pairEntry(trial) !== text) {
         SCREENS.forEach(function (letter, at) {
           state.screens[letter].there = was[at].there;
           state.screens[letter].size = was[at].size;
@@ -425,7 +446,7 @@ export function readPairedScreens(bodies) {
       SCREENS.forEach(function (letter, at) { body.screens[letter] = playings[at]; });
       body.screensPaired = kindOf(playings[0].shows) === "drawing";
       readOn = true;
-      if (one.comments.length) body.notes[one.text] = one.comments;
+      if (one.comments.length) body.notes[text] = one.comments;
       return false;
     });
   });
