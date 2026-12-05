@@ -6,6 +6,7 @@
 **FX drive**
 
 * Fixed the picker's preview of Party on an LED strip interleaving its colours where the board plays them as three lengths
+* The Mighty FX picker starts both LED strips at 40 LEDs to match the starter kit's strip on either connector
 
 1.2.1
 -----

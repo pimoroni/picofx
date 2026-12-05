@@ -24,9 +24,9 @@
  "wiring_order": true,
  "strips": [
   {"name": "stripl", "label": "the left strip", "tab": "Left strip", "connector": "L",
-   "says": "its own connector, and its own cutting", "colour": "#c2570f", "leds": 30, "fitted": true},
+   "says": "its own connector, and its own cutting", "colour": "#c2570f", "leds": 40, "fitted": true},
   {"name": "stripr", "label": "the right strip", "tab": "Right strip", "connector": "R",
-   "says": "the same again, playing what it likes", "colour": "#8a1f6d", "leds": 18, "fitted": true}
+   "says": "the same again, playing what it likes", "colour": "#8a1f6d", "leds": 40, "fitted": true}
  ],
  "screens": {
   "ports": [{"id": "screena", "label": "Screen A", "connector": "SP/CE A"},
