@@ -10,6 +10,7 @@
 * Fixed the picker's preview of an animated GIF ignoring its pace and Playback settings
 * Fixed the Screens tab's small pictures showing a mirrored screen the wrong way round
 * Fixed one of the Screens tab's small pictures of an animated GIF scaling coarsely beside the other
+* Fixed the picker leaving a screen line uneditable when it gives a setting at its default, such as rotation=0
 
 1.2.1
 -----

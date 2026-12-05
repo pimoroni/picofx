@@ -3,7 +3,7 @@ import {differences, listSaid, placeGroups, plainness} from "./hub_groups.js";
 import {boardResidue, filterResidue} from "../kept.js";
 import {entryParts} from "../reading.js";
 import {state} from "../scenes.js";
-import {lookEntry, offEntry, screenPlaying} from "../screens/screen_text.js";
+import {lookEntry, offEntry, screenPlaying, withoutDefaults} from "../screens/screen_text.js";
 import {freshLook} from "../screens/screens.js";
 
 // A group's entry. Every position is lit by the hub's one light, so each entry carries it
@@ -86,7 +86,8 @@ function readHubLines(bodies) {
     var lightSet = false;
     state.hubLight = 1;
     body.kept = body.kept.filter(function (one) {
-      var parts = entryParts(one.text);
+      var text = withoutDefaults(one.text);
+      var parts = entryParts(text);
       var places = parts && hubPlacesNamed(parts.selector);
       if (!places || places.some(function (place) {
         return !state.hub.sizes[place] || body.places[place].shows || body.places[place].off;
@@ -115,7 +116,7 @@ function readHubLines(bodies) {
             .map(function (one) { return one.line; })[0]
         : placeGroups(trial).filter(function (one) { return one.places.join() === named; })
             .map(hubEntry)[0];
-      if (written !== one.text) {
+      if (written !== text) {
         state.hubLight = wasLight;
         return true;
       }
@@ -123,7 +124,7 @@ function readHubLines(bodies) {
       body.places = trial.places;
       lightSet = true;
       if (group) numbered++;
-      if (one.comments.length) body.notes[one.text] = one.comments;
+      if (one.comments.length) body.notes[text] = one.comments;
       return false;
     });
     body.hubLight = state.hubLight;
