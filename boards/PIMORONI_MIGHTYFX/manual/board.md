@@ -55,7 +55,7 @@ takes off a strip you haven't fitted, and [[add this strip]] puts it back.
 
 ```picker
 tabs: Outputs=Rainbow, *Left strip, Right strip, Screens=2.8" 1.54", Sound, Sensor
-stripsetup: 30
+stripsetup: 40
 ```
 
 On **Screens**, choose a screen on each connector or a Screen Hub across both,
