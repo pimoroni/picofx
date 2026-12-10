@@ -758,6 +758,11 @@ def load(text, fx, maker=None, volume=None, on_built=None):
                                                  claimed, problems)
         union |= scene.driven
 
+        # The scene's entries hold a channel for every light they name, which its arrays
+        # now carry, so they go before the next scene's effects are built
+        for entry in grouped[scene.key]:
+            entry.channels = ()
+
     # A slot any scene drives goes dark in the scenes that do not drive it. Dark is an
     # effect, since None means "not driven", which keeps whatever was showing
     off = NoneFX()
