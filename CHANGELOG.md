@@ -1,5 +1,13 @@
 # Changelog
 
+1.2.3
+-----
+
+**autofx module**
+
+* Fixed a file of ten scenes on a Plasma 2350's LED strip running out of memory as it loads, where nine loaded
+* Fixed a save or eject running out of memory with a file that loaded at start up, as the board held the last file's scenes while reading the new one
+
 1.2.2
 -----
 

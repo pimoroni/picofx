@@ -791,6 +791,9 @@ def run(fx, volume=None, path=CONFIG_PATH, errors=ERRORS_PATH, interval_ms=20):
                     __handover(fx, True)
                 # The pause and resume loops leave this naming one of the last file's shows
                 show = None
+                # The last file's scenes hold every effect it built, so they go before the
+                # file is read again, or a board without PSRAM holds both files at once
+                del scenes[:]
                 fx, players, shows, sounds, scenes, settings, problems = __reload(
                     fx, volume, path, errors, players, shows, sounds, maker)
                 # A program only runs from a start, so a file that now names one restarts
