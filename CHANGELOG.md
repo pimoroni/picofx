@@ -8,6 +8,11 @@
 * Fixed a file of ten scenes on a Plasma 2350's LED strip running out of memory as it loads, where nine loaded
 * Fixed a save or eject running out of memory with a file that loaded at start up, as the board held the last file's scenes while reading the new one
 
+**FX drive**
+
+* Fixed a save to the FX drive sometimes stopping the effects and leaving the drive without media on a Tiny FX W with a file of many scenes
+* A board that cannot take the FX drive back after a save shows it again for the next save to retry, where the effects stopped
+
 1.2.3
 -----
 

@@ -28,6 +28,10 @@ __READ_TO_END = 4096
 # How many characters of each end of a longer text are compared
 __EDGE = 512
 
+# How many characters __holds() reads at a time. A heap without PSRAM can have plenty free but
+# no single block much bigger than this once a file of many scenes has loaded
+__PIECE = 256
+
 # FAT attribute bits, per VfsFat.chmod.
 __ATTR_READ_ONLY = 0x01
 __ATTR_HIDDEN = 0x02
@@ -51,6 +55,11 @@ __screens = True
 __wireless = False
 __sound = True
 
+# The board's own mount of the drive, made by the first mount and mounted again by every
+# remount. Its sector buffer is 4KB in one block, which a later remount might not find
+__flash = None
+__fat = None
+
 
 def __ends(text):
     # A document's length and the two ends __holds() compares, the whole of a short one
@@ -69,10 +78,14 @@ def __holds(path, size, head, tail):
         if os.stat(path)[6] != size:
             return False
         with open(path) as f:
-            if f.read(len(head)) != head:
-                return False
-            f.seek(size - len(tail))
-            return f.read(len(tail)) == tail
+            for text, at in ((head, 0), (tail, size - len(tail))):
+                f.seek(at)
+                # A piece at a time, so the check needs no large block of memory
+                for start in range(0, len(text), __PIECE):
+                    piece = text[start:start + __PIECE]
+                    if f.read(len(piece)) != piece:
+                        return False
+            return True
     except OSError:
         return False
 
@@ -272,10 +285,13 @@ def mount(screens=True, wireless=False, sound=True):
     True for a board with a wireless module, which is given an empty secrets.py for its WiFi
     credentials. pages() chooses the catalogue from `screens` and `wireless`.
     """
-    global __screens, __wireless, __sound
+    global __screens, __wireless, __sound, __flash, __fat
     __screens, __wireless, __sound = screens, wireless, sound
-    bdev = rp2.Flash(msc=True)
-    fs = vfs.VfsFat(bdev)
+    if __fat is None:
+        __flash = rp2.Flash(msc=True)
+        __fat = vfs.VfsFat(__flash)
+    bdev = __flash
+    fs = __fat
     try:
         vfs.mount(fs, MOUNT_POINT)
     except OSError as e:
@@ -292,7 +308,7 @@ def mount(screens=True, wireless=False, sound=True):
             print("connect a computer and let it repair or format the drive")
             return False
         vfs.VfsFat.mkfs(bdev)
-        fs = vfs.VfsFat(bdev)
+        fs = __fat = vfs.VfsFat(bdev)
         vfs.mount(fs, MOUNT_POINT)
         fs.label(VOLUME_LABEL)
     __mount_examples()
