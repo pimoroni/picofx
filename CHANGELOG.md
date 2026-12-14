@@ -1,5 +1,12 @@
 # Changelog
 
+1.2.3
+-----
+
+**Mighty FX**
+
+* Fixed `boot_pressed()` and `boot_taps()` never seeing a press of Boot on an RP2350 A2
+
 1.2.2
 -----
 

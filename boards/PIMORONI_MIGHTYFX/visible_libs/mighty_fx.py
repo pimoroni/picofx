@@ -460,10 +460,13 @@ class MightyFX:
         if init_i2c:
             self.__i2c = PimoroniI2C(self.I2C_SDA_PIN, self.I2C_SCL_PIN, i2c_freq)
 
-        # A press is caught by interrupt as well as read, so a tap inside a long frame is not missed
-        self.__switch = Pin(self.USER_SW_PIN, Pin.IN, Pin.PULL_UP)
+        # The board pulls the pin up itself. The internal pull-up stays off, since on an RP2350 A2
+        # erratum E9 would keep a press from ever reading low
+        self.__switch = Pin(self.USER_SW_PIN, Pin.IN)
         self.__taps = 0
         self.__tapped_at = 0
+
+        # A press is caught by interrupt as well as read, so a tap inside a long frame is not missed
         self.__switch.irq(trigger=Pin.IRQ_FALLING, handler=self.__switch_pressed)
 
         # Set up the internal voltage sensor
