@@ -1,5 +1,13 @@
 # Changelog
 
+1.2.3
+-----
+
+**FX drive**
+
+* Fixed a save to the FX drive sometimes stopping the effects and leaving the drive without media on a Tiny FX W with a file of many scenes
+* A board that cannot take the FX drive back after a save shows it again for the next save to retry, where the effects stopped
+
 1.2.2
 -----
 
