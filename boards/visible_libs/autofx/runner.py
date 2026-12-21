@@ -724,6 +724,20 @@ def run(fx, volume=None, path=CONFIG_PATH, errors=ERRORS_PATH, interval_ms=20):
     taps = None
     taps_of = None              # The board taps was looked up on
 
+    def served(press):
+        """
+        What the drive makes of the button. Taking the drive back can fail, such as for want of
+        memory, and the failure is answered as a reload, which shows the drive again for the
+        next save to try. errors.txt says why where the drive could still be written. Raised,
+        the failure would end the effects with the drive withdrawn.
+        """
+        try:
+            return volume.service(press)
+        except Exception as e:      # noqa: BLE001
+            UNWRITTEN.append("the board could not take the FX drive back from the computer: "
+                             "{}. Save again or press Boot to try again".format(repr(e)))
+            return volume.RELOADED
+
     def watch():
         """
         The button and the drive, looked at between the screens as well as at the
@@ -744,13 +758,13 @@ def run(fx, volume=None, path=CONFIG_PATH, errors=ERRORS_PATH, interval_ms=20):
             taps = getattr(fx, "boot_taps", None)
             taps_of = fx
         if taps is None:
-            pending = volume.service(pressed or fx.boot_pressed())
+            pending = served(pressed or fx.boot_pressed())
             pressed = False
             return pending
 
         waiting = taps()
         if not waiting:
-            pending = volume.service(False)
+            pending = served(False)
             return pending
 
         # The drive reads presses as edges, so every press is offered with the
@@ -759,7 +773,7 @@ def run(fx, volume=None, path=CONFIG_PATH, errors=ERRORS_PATH, interval_ms=20):
         # loop reads as a single one
         for _ in range(waiting):
             for held in (True, False):
-                event = volume.service(held)
+                event = served(held)
                 if event != volume.IDLE:
                     pending = event
         return pending
@@ -791,6 +805,9 @@ def run(fx, volume=None, path=CONFIG_PATH, errors=ERRORS_PATH, interval_ms=20):
                     __handover(fx, True)
                 # The pause and resume loops leave this naming one of the last file's shows
                 show = None
+                # The last file's scenes hold every effect it built, so they go before the
+                # file is read again, or a board without PSRAM holds both files at once
+                del scenes[:]
                 fx, players, shows, sounds, scenes, settings, problems = __reload(
                     fx, volume, path, errors, players, shows, sounds, maker)
                 # A program only runs from a start, so a file that now names one restarts
